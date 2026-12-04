@@ -9,8 +9,9 @@ export const config = {
 export function middleware(request: NextRequest) {
   if (request.method === 'OPTIONS') { return NextResponse.next() }
 
+  // Fail closed: without APP_API_AUTH the MQ API stays unreachable.
   const expectedAuth = process.env.APP_API_AUTH
-  if(expectedAuth === undefined) { return NextResponse.next() }
+  if(!expectedAuth) { return new NextResponse(null, { status: 403 }) }
 
   const auth = request.headers.get('auth')
   if(!auth) { return new NextResponse(null, { status: 401 }) }

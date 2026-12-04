@@ -12,32 +12,9 @@ resource "google_service_account" "sa_jobs" {
   display_name = "Kong Jobs (db-migrate/admin) runtime"
 }
 
-# Common roles for web service account
-locals {
-  web_roles = [
-    "roles/secretmanager.secretAccessor",
-    "roles/artifactregistry.reader"
-  ]
-}
-
-resource "google_project_iam_member" "sa_web_roles" {
-  for_each = toset(local.web_roles)
-  project  = var.project_id
-  role     = each.key
-  member   = "serviceAccount:${google_service_account.sa_web.email}"
-}
-
-# Common roles for jobs service account
-locals {
-  jobs_roles = [
-    "roles/secretmanager.secretAccessor",
-    "roles/artifactregistry.reader"
-  ]
-}
-
-resource "google_project_iam_member" "sa_jobs_roles" {
-  for_each = toset(local.jobs_roles)
-  project  = var.project_id
-  role     = each.key
-  member   = "serviceAccount:${google_service_account.sa_jobs.email}"
-}
+# No project-level roles for the runtime service accounts.
+# Cloud Run pulls images with its own service agent, and the app reads no
+# secrets from Secret Manager, so project-wide artifactregistry.reader and
+# secretmanager.secretAccessor only widened the blast radius of a web
+# compromise (they exposed every image in the project).
+# Grant narrowly scoped, resource-level roles here if a need arises.
